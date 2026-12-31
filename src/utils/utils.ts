@@ -1,8 +1,17 @@
 import type { User } from "@supabase/supabase-js";
-import { TODAY } from "../constants/constants";
 
 export function getDday(expiry: string): number {
-  return Math.ceil((new Date(expiry).getTime() - TODAY.getTime()) / 86400000);
+  // "YYYY-MM-DD"는 UTC 자정으로 파싱되므로 오늘(로컬 날짜)도 UTC 자정으로 맞춰 날짜끼리 비교
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((new Date(expiry).getTime() - today) / 86400000);
+}
+
+// 로컬 날짜 기준 "YYYY-MM-DD" (toISOString()은 UTC 기준이라 하루 전 날짜가 될 수 있음)
+export function toDateString(d: Date): string {
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
 export function cn(...classes: (string | undefined | false | null)[]): string {
@@ -15,9 +24,6 @@ export function cn(...classes: (string | undefined | false | null)[]): string {
 //   return twMerge(clsx(inputs))
 // }
 
-export function dday(exp: number | string | Date) {
-  return Math.ceil((new Date(exp).getTime() - TODAY.getTime()) / 86400000);
-}
 export function ddayMeta(d: number) {
   if (d < 0)
     return {

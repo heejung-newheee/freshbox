@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/services/api";
 import { useFridgeSettings } from "@/hooks/useFridgeSettings";
+import { toDateString } from "@/utils/utils";
 import { Button, Input, fieldSizes, cx, fieldClass } from "@/components/ui";
 
 interface AddModalProps {
@@ -108,20 +109,16 @@ function DropdownField<T extends string>({
 
 export function AddModal({ onClose, onAdd }: AddModalProps) {
   const today = new Date();
-  const defaultExpiry = new Date(
-    today.getFullYear(),
-    today.getMonth() + 1,
-    today.getDate(),
-  )
-    .toISOString()
-    .split("T")[0];
+  const defaultExpiry = toDateString(
+    new Date(today.getFullYear(), today.getMonth() + 1, today.getDate()),
+  );
 
   const [form, setForm] = useState<FormState>({
     name: "",
     category: "채소/과일",
     location: "냉장",
     zone: "상단",
-    bought: today.toISOString().split("T")[0],
+    bought: toDateString(today),
     expiry: defaultExpiry,
     quantity: 1,
     unit: "개",
@@ -154,14 +151,8 @@ export function AddModal({ onClose, onAdd }: AddModalProps) {
       category: "채소/과일",
       location: "냉장",
       zone: "상단",
-      bought: new Date().toISOString().split("T")[0],
-      expiry: new Date(
-        new Date().getFullYear(),
-        new Date().getMonth() + 1,
-        new Date().getDate(),
-      )
-        .toISOString()
-        .split("T")[0],
+      bought: toDateString(today),
+      expiry: defaultExpiry,
       quantity: 1,
       unit: "개",
     });
