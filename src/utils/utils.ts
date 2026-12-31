@@ -35,16 +35,9 @@ export function ddayMeta(d: number) {
   if (d === 0)
     return {
       label: `D-Day`,
-      color: "#ef4444",
-      bg: "#fef2f2",
-      border: "#fecaca",
-    };
-  if (d <= 2)
-    return {
-      label: `D-${d}`,
-      color: "#ef4444",
-      bg: "#fef2f2",
-      border: "#fecaca",
+      color: "#d97706",
+      bg: "#fffbeb",
+      border: "#fde68a",
     };
   if (d <= 7)
     return {
