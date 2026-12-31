@@ -411,6 +411,7 @@ export function MealPlanner() {
             <div className="relative flex-1">
               <textarea
                 value={notesValue}
+                readOnly={!canEdit}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 onBlur={handleNotesSave}
                 placeholder="메모를 입력하세요..."

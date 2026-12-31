@@ -10,6 +10,7 @@ import {
   useDeleteShoppingItem,
   useUpdateShoppingItemName,
 } from "@/hooks/useShoppingItems";
+import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { PlusIcon, XIcon } from "@/assets/icons";
@@ -18,6 +19,8 @@ export function Dashboard() {
   const { items } = useFoodItems();
   const consumeMutation = useConsumeItem();
   const onConsume = (id: string) => consumeMutation.mutate(id);
+  const role = useAuthStore((s) => s.role);
+  const canEdit = role === "owner" || role === "editor";
   const navigate = useNavigate();
   const { data: notes = "" } = useMealNotes();
   const updateNotes = useUpdateMealNotes();
@@ -175,14 +178,16 @@ export function Dashboard() {
                     >
                       {m.label}
                     </span>
-                    <button
-                      onClick={() => onConsume?.(item.id)}
-                      className="w-7 h-7 rounded-lg border border-emerald-100 bg-emerald-50 flex items-center justify-center cursor-pointer shrink-0 hover:bg-emerald-100 transition-colors"
-                    >
-                      <span className="text-emerald-500 font-black text-[13px]">
-                        ✓
-                      </span>
-                    </button>
+                    {canEdit && (
+                      <button
+                        onClick={() => onConsume?.(item.id)}
+                        className="w-7 h-7 rounded-lg border border-emerald-100 bg-emerald-50 flex items-center justify-center cursor-pointer shrink-0 hover:bg-emerald-100 transition-colors"
+                      >
+                        <span className="text-emerald-500 font-black text-[13px]">
+                          ✓
+                        </span>
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -237,14 +242,16 @@ export function Dashboard() {
                     >
                       {Math.abs(d)}일 초과
                     </span>
-                    <button
-                      onClick={() => onConsume?.(item.id)}
-                      className="w-7 h-7 rounded-lg border border-red-100 bg-red-50 flex items-center justify-center cursor-pointer shrink-0 hover:bg-red-100 transition-colors"
-                    >
-                      <span className="text-red-400 font-black text-[13px]">
-                        ✕
-                      </span>
-                    </button>
+                    {canEdit && (
+                      <button
+                        onClick={() => onConsume?.(item.id)}
+                        className="w-7 h-7 rounded-lg border border-red-100 bg-red-50 flex items-center justify-center cursor-pointer shrink-0 hover:bg-red-100 transition-colors"
+                      >
+                        <span className="text-red-400 font-black text-[13px]">
+                          ✕
+                        </span>
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -277,13 +284,14 @@ export function Dashboard() {
                   <input
                     type="checkbox"
                     checked={item.checked}
+                    disabled={!canEdit}
                     onChange={() =>
                       toggleShoppingItem.mutate({
                         id: item.id,
                         checked: !item.checked,
                       })
                     }
-                    className="w-4 h-4 accent-emerald-500 shrink-0 cursor-pointer"
+                    className="w-4 h-4 accent-emerald-500 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                   />
                   {editingId === item.id ? (
                     <input
@@ -301,62 +309,67 @@ export function Dashboard() {
                   ) : (
                     <span
                       onClick={() => {
+                        if (!canEdit) return;
                         setEditingId(item.id);
                         setEditDraft(item.name);
                       }}
-                      className={`text-[13px] flex-1 cursor-text ${item.checked ? "line-through text-gray-300" : "text-gray-700"}`}
+                      className={`text-[13px] flex-1 ${canEdit ? "cursor-text" : ""} ${item.checked ? "line-through text-gray-300" : "text-gray-700"}`}
                     >
                       {item.name}
                     </span>
                   )}
-                  <button
-                    onClick={() => deleteShoppingItem.mutate(item.id)}
-                    aria-label="삭제"
-                    className="w-6 h-6 mr-1 rounded-md flex items-center justify-center shrink-0 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
-                  >
-                    <XIcon s={14} />
-                  </button>
+                  {canEdit && (
+                    <button
+                      onClick={() => deleteShoppingItem.mutate(item.id)}
+                      aria-label="삭제"
+                      className="w-6 h-6 mr-1 rounded-md flex items-center justify-center shrink-0 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                    >
+                      <XIcon s={14} />
+                    </button>
+                  )}
                 </div>
               ))
             )}
           </div>
-          <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
-            <Input
-              value={newShoppingName}
-              onChange={(e) => setNewShoppingName(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.nativeEvent.isComposing &&
-                  newShoppingName.trim()
-                ) {
+          {canEdit && (
+            <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+              <Input
+                value={newShoppingName}
+                onChange={(e) => setNewShoppingName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.nativeEvent.isComposing &&
+                    newShoppingName.trim()
+                  ) {
+                    addShoppingItem.mutate({
+                      name: newShoppingName.trim(),
+                      qty: "",
+                    });
+                    setNewShoppingName("");
+                  }
+                }}
+                placeholder="항목 추가..."
+                size="sm"
+                className="flex-1"
+              />
+              <Button
+                aria-label="항목 추가"
+                size="sm"
+                className="w-8 px-0"
+                onClick={() => {
+                  if (!newShoppingName.trim()) return;
                   addShoppingItem.mutate({
                     name: newShoppingName.trim(),
                     qty: "",
                   });
                   setNewShoppingName("");
-                }
-              }}
-              placeholder="항목 추가..."
-              size="sm"
-              className="flex-1"
-            />
-            <Button
-              aria-label="항목 추가"
-              size="sm"
-              className="w-8 px-0"
-              onClick={() => {
-                if (!newShoppingName.trim()) return;
-                addShoppingItem.mutate({
-                  name: newShoppingName.trim(),
-                  qty: "",
-                });
-                setNewShoppingName("");
-              }}
-            >
-              <PlusIcon s={16} />
-            </Button>
-          </div>
+                }}
+              >
+                <PlusIcon s={16} />
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* 메모 */}
@@ -365,6 +378,7 @@ export function Dashboard() {
           <div className="relative flex-1">
             <textarea
               value={notesValue}
+              readOnly={!canEdit}
               onChange={(e) => setNotesDraft(e.target.value)}
               onBlur={handleNotesSave}
               placeholder="메모를 입력하세요..."

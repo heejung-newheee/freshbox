@@ -12,6 +12,7 @@ import {
   useMoveItemZone,
   useUpdateItem,
 } from "@/hooks/useFoodItems";
+import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
 import { EditModal } from "@/components/modal";
 import {
@@ -54,6 +55,8 @@ function ItemActionPopup({
   onConsume: (id: string) => void;
   onEdit: (item: FoodItem) => void;
 }) {
+  const role = useAuthStore((s) => s.role);
+  const canEdit = role === "owner" || role === "editor";
   const d = getDday(item.expiry);
   const m = ddayMeta(d);
   return (
@@ -91,27 +94,29 @@ function ItemActionPopup({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 mt-4">
-          <Button
-            onClick={() => {
-              onConsume(item.id);
-              onClose();
-            }}
-            className="w-full"
-          >
-            소비 완료 ✓
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              onEdit(item);
-              onClose();
-            }}
-            className="w-full"
-          >
-            수정하기
-          </Button>
-        </div>
+        {canEdit && (
+          <div className="flex flex-col gap-2 mt-4">
+            <Button
+              onClick={() => {
+                onConsume(item.id);
+                onClose();
+              }}
+              className="w-full"
+            >
+              소비 완료 ✓
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                onEdit(item);
+                onClose();
+              }}
+              className="w-full"
+            >
+              수정하기
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -153,8 +158,11 @@ function DraggableChip({
   item: FoodItem;
   onClick: (item: FoodItem) => void;
 }) {
+  const role = useAuthStore((s) => s.role);
+  const canEdit = role === "owner" || role === "editor";
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: item.id,
+    disabled: !canEdit,
   });
   return (
     <div
@@ -164,8 +172,8 @@ function DraggableChip({
       onClick={() => onClick(item)}
       style={{
         opacity: isDragging ? 0.3 : 1,
-        touchAction: "none",
-        cursor: "grab",
+        touchAction: canEdit ? "none" : "auto",
+        cursor: canEdit ? "grab" : "pointer",
       }}
     >
       <ItemChip item={item} />
