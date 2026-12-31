@@ -13,6 +13,7 @@ import {
   useUpdateItem,
 } from "@/hooks/useFoodItems";
 import { useAuthStore } from "@/stores/authStore";
+import { useConsumeStore } from "@/stores/consumeStore";
 import { useState } from "react";
 import { EditModal } from "@/components/modal";
 import {
@@ -47,18 +48,21 @@ interface FridgeMapProps {
 function ItemActionPopup({
   item,
   onClose,
-  onConsume,
+  onConsumeAll,
+  onConsumePartial,
   onEdit,
 }: {
   item: FoodItem;
   onClose: () => void;
-  onConsume: (id: string) => void;
+  onConsumeAll: (item: FoodItem) => void;
+  onConsumePartial: (item: FoodItem) => void;
   onEdit: (item: FoodItem) => void;
 }) {
   const role = useAuthStore((s) => s.role);
   const canEdit = role === "owner" || role === "editor";
   const d = getDday(item.expiry);
   const m = ddayMeta(d);
+  const quantity = item.quantity ?? 1;
   return (
     <div data-modal
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
@@ -98,13 +102,27 @@ function ItemActionPopup({
           <div className="flex flex-col gap-2 mt-4">
             <Button
               onClick={() => {
-                onConsume(item.id);
+                onConsumeAll(item);
                 onClose();
               }}
               className="w-full"
             >
-              소비 완료 ✓
+              {quantity > 1
+                ? `전부 소비 (${quantity}${item.unit ?? "개"}) ✓`
+                : "소비 완료 ✓"}
             </Button>
+            {quantity > 1 && (
+              <Button
+                variant="soft"
+                onClick={() => {
+                  onConsumePartial(item);
+                  onClose();
+                }}
+                className="w-full"
+              >
+                일부만 소비
+              </Button>
+            )}
             <Button
               variant="secondary"
               onClick={() => {
@@ -169,6 +187,7 @@ function DraggableChip({
       ref={setNodeRef}
       {...listeners}
       {...attributes}
+      aria-disabled={false} // 드래그가 꺼져도 눌러서 정보를 볼 수 있음
       onClick={() => onClick(item)}
       style={{
         opacity: isDragging ? 0.3 : 1,
@@ -328,6 +347,7 @@ export function FridgeMap({ items }: FridgeMapProps) {
 
   const moveZone = useMoveItemZone();
   const consume = useConsumeItem();
+  const setConsumeTarget = useConsumeStore((s) => s.setTarget);
   const updateItem = useUpdateItem();
   const [activeItem, setActiveItem] = useState<FoodItem | null>(null);
   const [popupItem, setPopupItem] = useState<FoodItem | null>(null);
@@ -432,7 +452,10 @@ export function FridgeMap({ items }: FridgeMapProps) {
         <ItemActionPopup
           item={popupItem}
           onClose={() => setPopupItem(null)}
-          onConsume={(id) => consume.mutate(id)}
+          onConsumeAll={(item) =>
+            consume.mutate({ item, amount: item.quantity ?? 1 })
+          }
+          onConsumePartial={setConsumeTarget}
           onEdit={(item) => setEditingItem(item)}
         />
       )}

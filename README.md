@@ -73,7 +73,7 @@
 │                                  │                  │
 │  ┌───────────────────────────────▼─────────────┐   │
 │  │       services/api.ts  (API Layer)           │   │
-│  │  getFoodItems · addFoodItem · markConsumed   │   │
+│  │  getFoodItems · addFoodItem · consumeItem    │   │
 │  └───────────────────────────────┬─────────────┘   │
 └──────────────────────────────────┼─────────────────┘
                                    │ Supabase JS SDK
@@ -106,7 +106,7 @@
 - 전체 식품 테이블 조회 (유통기한 오름차순)
 - 식품명 검색 · 위치(냉장/냉동) 필터 · 카테고리 필터
 - D-DAY 상태 배지 (만료 / 위험 / 임박 / 여유)
-- 소비 처리로 목록에서 제거
+- 소비 처리: 수량이 2 이상이면 소비한 만큼만 차감 가능, 5초 안에 실행 취소 가능
 
 **3. 냉장고 맵**
 - 냉장칸 (상단 · 중단 · 하단 · 야채 · 도어) / 냉동칸 (상단 · 중단 · 하단) 구역별 시각화
@@ -160,7 +160,8 @@ API 관련 함수는 `src/services/api.ts`에 있으며, Supabase JS SDK를 통�
 |--------|:------------:|------------|------|
 | `getFoodItems()` | `SELECT` | `food_items` | 미소비(`consumed=false`) 식품을 유통기한 오름차순으로 전체 조회. 레거시 location·zone·category 값을 `normalizeItem`으로 정규화 |
 | `addFoodItem(item)` | `INSERT` | `food_items` | 새 식품 등록. `consumed: false`, `created_at` 자동 설정 |
-| `markFoodItemConsumed(id)` | `UPDATE` | `food_items` | 해당 id의 `consumed`를 `true`로 업데이트 (소비 처리) |
+| `consumeFoodItem(item, amount)` | `UPDATE` | `food_items` | 일부 소비면 `quantity`만 차감, 전부 소비면 `consumed`를 `true`로 업데이트 |
+| `undoConsumeFoodItem(item)` | `UPDATE` | `food_items` | 소비 실행 취소. `consumed`와 `quantity`를 소비 전 값으로 복원 |
 | `deleteFoodItem(id)` | `DELETE` | `food_items` | 해당 id의 식품 레코드 삭제 |
 
 #### 카테고리 타입

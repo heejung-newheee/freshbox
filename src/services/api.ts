@@ -85,11 +85,22 @@ export const addFoodItem = async (
   return data?.[0] ? normalizeItem(data[0]) : null;
 };
 
-export const markFoodItemConsumed = async (id: string): Promise<void> => {
+// 일부만 소비하면 수량만 줄이고, 전부 소비하면 소비 처리 (수량은 기록으로 남김)
+export const consumeFoodItem = async (item: FoodItem, amount: number): Promise<void> => {
+  const remaining = (item.quantity ?? 1) - amount;
   const { error } = await supabase
     .from("food_items")
-    .update({ consumed: true })
-    .eq("id", id);
+    .update(remaining > 0 ? { quantity: remaining } : { consumed: true })
+    .eq("id", item.id);
+  if (error) throw error;
+};
+
+// 소비 실행 취소: 소비 전 상태로 되돌림
+export const undoConsumeFoodItem = async (item: FoodItem): Promise<void> => {
+  const { error } = await supabase
+    .from("food_items")
+    .update({ consumed: false, quantity: item.quantity })
+    .eq("id", item.id);
   if (error) throw error;
 };
 

@@ -1,5 +1,9 @@
 import { CATEGORIES, CAT_HEX } from "@/constants/constants";
-import { useConsumeItem, useFoodItems } from "@/hooks/useFoodItems";
+import {
+  useConsumeItem,
+  useFoodItems,
+  useRequestConsume,
+} from "@/hooks/useFoodItems";
 import { ddayMeta, getDday } from "@/utils/utils";
 import { useNavigate } from "react-router-dom";
 import { useMealNotes, useUpdateMealNotes } from "@/hooks/useMealNotes";
@@ -18,7 +22,7 @@ import { PlusIcon, XIcon } from "@/assets/icons";
 export function Dashboard() {
   const { items } = useFoodItems();
   const consumeMutation = useConsumeItem();
-  const onConsume = (id: string) => consumeMutation.mutate(id);
+  const onConsume = useRequestConsume();
   const role = useAuthStore((s) => s.role);
   const canEdit = role === "owner" || role === "editor";
   const navigate = useNavigate();
@@ -180,7 +184,7 @@ export function Dashboard() {
                     </span>
                     {canEdit && (
                       <button
-                        onClick={() => onConsume?.(item.id)}
+                        onClick={() => onConsume(item)}
                         className="w-7 h-7 rounded-lg border border-emerald-100 bg-emerald-50 flex items-center justify-center cursor-pointer shrink-0 hover:bg-emerald-100 transition-colors"
                       >
                         <span className="text-emerald-500 font-black text-[13px]">
@@ -244,7 +248,13 @@ export function Dashboard() {
                     </span>
                     {canEdit && (
                       <button
-                        onClick={() => onConsume?.(item.id)}
+                        onClick={() =>
+                          // 만료 식품은 남은 수량을 한 번에 정리
+                          consumeMutation.mutate({
+                            item,
+                            amount: item.quantity ?? 1,
+                          })
+                        }
                         className="w-7 h-7 rounded-lg border border-red-100 bg-red-50 flex items-center justify-center cursor-pointer shrink-0 hover:bg-red-100 transition-colors"
                       >
                         <span className="text-red-400 font-black text-[13px]">

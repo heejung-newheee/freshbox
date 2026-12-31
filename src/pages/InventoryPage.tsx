@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { AddModal, EditModal } from "@/components/modal";
 import {
   useFoodItems,
-  useConsumeItem,
+  useRequestConsume,
   useAddItem,
   useUpdateItem,
 } from "@/hooks/useFoodItems";
@@ -19,10 +19,9 @@ export function Inventory() {
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState<FoodItem | null>(null);
   const { items } = useFoodItems();
-  const consumeMutation = useConsumeItem();
+  const onConsume = useRequestConsume();
   const addMutation = useAddItem(() => setShowModal(false));
   const updateMutation = useUpdateItem(() => setEditingItem(null));
-  const onConsume = (id: string) => consumeMutation.mutate(id);
   const role = useAuthStore((s) => s.role);
   const canEdit = role === "owner" || role === "editor";
   const { data: settings } = useFridgeSettings();
@@ -333,7 +332,7 @@ export function Inventory() {
                     {canEdit && (
                       <Button
                         variant="soft"
-                        onClick={() => onConsume?.(item.id)}
+                        onClick={() => onConsume(item)}
                         className="w-full"
                       >
                         ✓ 소비
@@ -409,7 +408,7 @@ export function Inventory() {
                         <Button
                           variant="soft"
                           size="sm"
-                          onClick={() => onConsume?.(item.id)}
+                          onClick={() => onConsume(item)}
                         >
                           ✓ 소비
                         </Button>

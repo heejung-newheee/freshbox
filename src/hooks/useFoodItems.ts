@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/services/api";
 import type { FoodItem, Location, Zone } from "@/@types";
+import { useConsumeStore } from "@/stores/consumeStore";
 
 const QUERY_KEY = ["foodItems"] as const;
 
@@ -16,9 +17,33 @@ export function useFoodItems() {
 export function useConsumeItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: api.markFoodItemConsumed,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+    mutationFn: ({ item, amount }: { item: FoodItem; amount: number }) =>
+      api.consumeFoodItem(item, amount),
+    onSuccess: (_data, consumed) => {
+      useConsumeStore.getState().setLast(consumed);
+      return queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: () => alert("소비 처리에 실패했습니다. 다시 시도해주세요."),
   });
+}
+
+export function useUndoConsume() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.undoConsumeFoodItem,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+    onError: () => alert("실행 취소에 실패했습니다. 다시 시도해주세요."),
+  });
+}
+
+// 소비 버튼용: 수량이 2 이상이면 수량 선택 모달을 열고, 아니면 바로 소비
+export function useRequestConsume() {
+  const { mutate } = useConsumeItem();
+  const setTarget = useConsumeStore((s) => s.setTarget);
+  return (item: FoodItem) => {
+    if ((item.quantity ?? 1) > 1) setTarget(item);
+    else mutate({ item, amount: 1 });
+  };
 }
 
 export function useAddItem(onSuccess?: () => void) {

@@ -1,5 +1,6 @@
 import type { FoodItem } from "@/@types";
 import { Header, Sidebar, BottomTabBar } from "@/components/layout";
+import { ConsumeLayer } from "@/components/layout/ConsumeLayer";
 import { AddModal, ProfileModal, SettingsModal } from "@/components/modal";
 import * as api from "@/services/api";
 import { getDday } from "@/utils";
@@ -124,6 +125,8 @@ export default function MainLayout() {
           재료를 추가 중입니다...
         </div>
       )}
+
+      <ConsumeLayer />
 
       {showAddModal && (
         <AddModal
